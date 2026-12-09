@@ -1,0 +1,142 @@
+- решение на уровне системы
+- решение на уровне суб-систем
+- решение на уровне классов / имплементаций
+
+
+
+1)	генерировать карты по новым требованиям (паттерны гор)
+	проверять соответствует ли карта требованиям
+
+
+2)
+=========================================================
+interface IMapGenerator
+	HalfMap generate()
+MapGenarator_clientMap 	implements IMapGenerator
+	List<IMapValidator> validators
+MapGenerator_tetromino	implements IMapGenerator
+	List<IMapValidator> validators
+
+	имеется внутренне представление данных:
+	_map = Array[][](
+		[null, null, null, null, null, null, null, null, null, null],
+		[null, null, null, null, null, null, null, null, null, null],
+		[null, null, null, null, null, null, null, null, null, null],
+		[null, null, null, null, null, null, null, null, null, null],
+		[null, null, null, null, null, null, null, null, null, null]
+	)
+	// Set<ETerrain> = Set.empty()		?
+
+	_map = addMountains(_map)
+	_map = addWater(_map)
+	_map = addGrass(_map)
+
+_map    - промежуточное представление, используется для генерации
+HalfMap	- устоявшийся тип данных, отправляется на сервер
+
+удобное внутренне представление зависит от решаемой задачи. Что является хорошим внутренним представление для одного генератора, может не быть таковым для другого генератора. Иными словами - у нас может быть несколько различных генераторов, и каждый использует СВОЕ промежуточное представление карты.
+
+промежуточное представление генератора -> представление для валидатора -> представление данных для отправки (HalfMap)
+
+interface IMapValidator
+	boolean validate(_map)
+
+// MapValidator		- map connectivity & borders passability
+TetrominoValidator	- mountain patterns
+	* количество горных фигур = 3
+	* форма фигур
+	* расстояние между фигурами >= 1
+ConnectivityValidator
+BordersValidator
+TerrainCountsValidator
+=========================================================
+IMapGenerator
+	generate
+MapGenarator_clientMap 	implements IMapGenerator
+MapGenerator_tetromino	implements IMapGenerator
+	TetrominoValidator validator
+
+
+MapValidator		- map connectivity & borders passability
+TetrominoValidator extends MapValidator	- mountain patterns + old things
+=========================================================
+
+независимость валидаторов (что это означает ?):
+вердикт любого из валидаторов не зависит от вердикта других валидаторов
+"ортогональность" = независимость
+можно создавать композицию валидаторов
+
+
+
+пример нового валидатора:
+LakesValidator		- вместо того чтобы на карте были отдельные лужи,
+					вся вода должна находиться рядом (соседние ячейки)
+
+
+
+=========================================================
+Алгоритмы
+=========================================================
+1) алгоритм генерации карты
+	поставить горы на карту
+
+2) алгоритм поиска / верификации
+Дано: полностью сгенерированная карта
+Задача: найти кластеры гор, определить их форму, определить растояние между кластерами
+подзадачи:
+	- поиск отдельного кластера гор ( Set<Point<x,y>> )
+	- имеется отдельный кластер гор, определить его форму
+	- найти расстояние между кластерами
+		-- автоматически решено про построении кластеров, т.к. если бы горыбыли слишком близко, то они бы создали один большой кластер по BFS , а не 2 маленьких
+=========================================================
+// создаем пустой двумерный массив, куда будут записываться террейны
+Array<ETerrain> [HIGHT][WIDTH] _map = empty(null)
+// null символизирует что ячейка еще не использовалась
+
+class TerrainPattern {
+	get 		-> Set<Point<x,y>>
+	rotate(...) -> TerrainPattern
+}
+
+class TerrainPattern {
+	all_views = List< Set<Point<x,y>> >
+	view(...) -> Set<Point<x,y>>
+}
+view(0)		view(1)		view(2)		view(3)
+
+
+TerrainPattern tetromino_I = {
+	[
+		[00, 10, 20, 30],
+		[00, 01, 02, 03],
+		[00, 10, 20, 30],
+		[00, 01, 02, 03]
+	]
+}
+TerrainPattern tetromino_O = ...
+TerrainPattern tetromino_T = ...
+TerrainPattern tetromino_L = ...
+TerrainPattern tetromino_S = ...
+
+all_patterns = [tetromino_I, tetromino_O, tetromino_T, ...]
+
+generate random offset Point<x,y>
+claster_coordinates = random_view + offset
+
+potential problems:
+1) что если некоторые координаты выходят за границы карты?
+2) что если некоторые координаты уже заняты ?
+3) что если полученный кластер находится слишком близко к другому ?
+=========================================================
+=========================================================
+=========================================================
+Вопросы дня:
+=========================================================
+1) какое внутреннее представление карты использовать для валидаторов ?
+	- это такое представление данных, на котором будут легко решаться задачи всех валидаторов
+2) какое внутреннее представление карты использовать для генератора карты ?
+
+
+
+
+
